@@ -134,7 +134,7 @@ const sections = [
     <template #lead>
       With the live pipeline in place, this step goes back to the model. It tests four ideas for improving
       it on 2024, checks the winner once on 2025, and — because it is clearly better than the step 05 model at
-      1 and 4 days — puts it into use for the live forecast.
+      every lead time — puts it into use for the live forecast.
     </template>
 
     <section id="what" class="article scroll-mt-24">
@@ -163,7 +163,7 @@ const sections = [
           Step 04 removed implausibly high chlorophyll values. Looking at the other end showed a handful of values close to
           zero, far below anything the channel produces. Values under {{ nb09.min_plausible_chl }} mg/m³ are now removed too:
           {{ fmt(nb09.removed_by_lower_bound) }} values in 2016–2025, too few to change the map of modelled pixels
-          ({{ fmt(nb09.pixels) }}, as before). It is a small clean-up rather than an improvement, and is applied to every candidate below.
+          ({{ fmt(nb09.pixels) }}, as in step 04). It is a small clean-up rather than an improvement, and is applied to every candidate below.
         </p>
         <h3>2. Seven new inputs</h3>
         <p>
@@ -233,14 +233,15 @@ const sections = [
 
       <div class="article">
         <p>
-          <strong>The new inputs help at every lead time</strong>: candidate C beats A by about
-          {{ (screen(1, CANDIDATES[2].name).gain - screen(1, CANDIDATES[0].name).gain).toFixed(1) }} percentage points at 1 day and
-          {{ (screen(4, CANDIDATES[2].name).gain - screen(4, CANDIDATES[0].name).gain).toFixed(1) }} at 4 days. At 4 days its whole
-          95% range ({{ signed(screen(4, CANDIDATES[2].name).low) }} to {{ signed(screen(4, CANDIDATES[2].name).high) }}) is above
-          zero, which candidate A — the step 05 recipe — does not manage.
+          <strong>The new inputs help most at 1 day</strong>: candidate C beats A by about
+          {{ (screen(1, CANDIDATES[2].name).gain - screen(1, CANDIDATES[0].name).gain).toFixed(1) }} percentage points there and
+          {{ (screen(4, CANDIDATES[2].name).gain - screen(4, CANDIDATES[0].name).gain).toFixed(1) }} at 4 days, where the 95% range
+          of both still includes zero ({{ signed(screen(4, CANDIDATES[2].name).low) }} to {{ signed(screen(4, CANDIDATES[2].name).high) }}
+          for C). At 7 days C is slightly behind A, and neither can be told apart from the blend. On the average over the three
+          lead times, the rule fixed in advance, C is ahead.
         </p>
         <p>
-          <strong>Correcting the blend does not help</strong>: B is worse than A, and D worse than C, at 1 and 4 days, and neither is better at 7. The blend is
+          <strong>Correcting the blend does not help</strong>: B is worse than A, and D worse than C, at every lead time. The blend is
           a straight line on the log scale; a model that starts from it seems to spend its effort undoing that line rather than
           improving on it. The idea is dropped.
         </p>
@@ -263,8 +264,8 @@ const sections = [
 
       <div class="article">
         <p>
-          Doubling the trees gains a fraction at 1 day and loses at 4 and 7 days; the two largest versions lose at 4 and 7 days, and at
-          7 days do worse than the blend itself. Larger models fit the training years more closely, including their day-to-day noise, and that does
+          Each larger version gains or loses a fraction at 1 day and loses at 4 and 7 days; at 7 days all three do worse than
+          the blend itself. Larger models fit the training years more closely, including their day-to-day noise, and that does
           not carry over to a new year. By the same pre-set rule, the <strong>step 05 settings are kept</strong>.
         </p>
       </div>
@@ -299,16 +300,16 @@ const sections = [
 
       <div class="article">
         <p>
-          Against the step 05 model, the gain is small but clear at 1 day ({{ signed(vsStep05(1).gain) }}, range
-          {{ signed(vsStep05(1).low) }} to {{ signed(vsStep05(1).high) }}) and 4 days ({{ signed(vsStep05(4).gain) }}), and too small to
-          tell at 7 days ({{ signed(vsStep05(7).gain) }}). Small, because the two models agree on most pixels most of the time; clear,
+          Against the step 05 model, the gain is small but clear at every lead time: {{ signed(vsStep05(1).gain) }} at 1 day (range
+          {{ signed(vsStep05(1).low) }} to {{ signed(vsStep05(1).high) }}), {{ signed(vsStep05(4).gain) }} at 4 days and
+          {{ signed(vsStep05(7).gain) }} at 7 days. Small, because the two models agree on most pixels most of the time; clear,
           because the gain holds up however the days are resampled.
         </p>
         <p>
           Against the blend rule, the test that matters, the picture improves at every lead time: {{ signed(vsBlend(1).gain) }} at
-          1 day, {{ signed(vsBlend(4).gain) }} at 4 days, and {{ signed(vsBlend(7).gain) }} at 7 days. For the first time the 7-day range
-          ({{ signed(vsBlend(7).low) }} to {{ signed(vsBlend(7).high) }}) stays above zero — only just, so the 7-day gain is real
-          but slight.
+          1 day, {{ signed(vsBlend(4).gain) }} at 4 days, and {{ signed(vsBlend(7).gain) }} at 7 days. The 7-day range
+          ({{ signed(vsBlend(7).low) }} to {{ signed(vsBlend(7).high) }}) now stays above zero, which the step 05 model’s did not —
+          only just, so the 7-day gain is real but slight.
         </p>
       </div>
     </section>
@@ -333,16 +334,17 @@ const sections = [
 
       <div class="article">
         <p>
-          At 1 day the gain is spread across every season and area. At 4 days it comes mostly from winter, spring and autumn; at
-          7 days only autumn still shows a gain worth mentioning. On <strong>high-chlorophyll days</strong> nothing has changed: the new model
+          The gain comes mostly from winter, summer and autumn; spring gains least at every lead time. Near the coast the gain at 1 day is larger than offshore. On
+          <strong>high-chlorophyll days</strong> little has changed: the new model
           underestimates them by {{ (-high(1).bias_new).toFixed(2) }}–{{ (-high(7).bias_new).toFixed(2) }} mg/m³ on average, like the
           step 05 model, and at 7 days it does no better than the blend.
         </p>
         <p>
-          On the map, the gain is largest in the open water between Malta and Sicily, where chlorophyll changes most from place to
-          place and looking at the neighbourhood should help. There is one clear exception: a narrow band a few kilometres off the
-          Sicilian coast, where the step 05 model does better at 1 and 4 days. Around Malta and in the south the two models are
-          close, with small gains and losses here and there.
+          On the map, the gains over the step 05 model are small and patchy: the new model is better at
+          {{ Math.round(summary('1').better_than_step05_pct) }}% of pixels at 1 day, {{ Math.round(summary('4').better_than_step05_pct) }}% at
+          4 days and {{ Math.round(summary('7').better_than_step05_pct) }}% at 7. At 1 day the typical pixel within {{ nb09.coast_km }} km of
+          the coast gains {{ summary('1').median_gain_coast_vs_step05.toFixed(1) }}%, against
+          {{ summary('1').median_gain_offshore_vs_step05.toFixed(1) }}% further offshore.
         </p>
       </div>
 
@@ -367,7 +369,8 @@ const sections = [
     <section id="promotion" class="mt-14 scroll-mt-24 article">
       <h2>Putting it into use</h2>
       <p>
-        The new model passed the test that was set for it, so since 21 October 2026 it makes the live forecast (step 07). Putting
+        The new model passed the test that was set for it, so since 21 October 2026 it makes the live forecast (step 07). It was
+        retrained on the reprocessed archive (step 01) on 28 November 2026 and put into use again through the same check. Putting
         it into use took three things:
       </p>
       <ul>
@@ -377,7 +380,8 @@ const sections = [
           reproduces the 2025 scores above through the live forecast’s own code: every lead time, the same
           {{ (score(1, 'New model').n / 1e6).toFixed(1) }} million pixel-days, the same score.</li>
         <li><strong>A sanity check on live data.</strong> On the live feed for 20 October 2026, nine in ten of the new model’s forecasts
-          were within about 10% of the step 05 model’s: a refinement, not a different forecast.</li>
+          were within about 10% of the step 05 model’s: a refinement, not a different forecast. (This check was made with the
+          first version of the model, before the retraining.)</li>
       </ul>
       <p>
         The step 05 model is kept, unchanged, as the record of steps 05 and 06; the pages for those steps describe it.
@@ -407,8 +411,9 @@ const sections = [
         <div class="card">
           <div class="font-semibold text-ink-950">Live scores</div>
           <p class="mt-1 text-sm text-slate-600 leading-relaxed">
-            Step 07 now scores this model on the live feed. In its first weeks it beat “no change” clearly but fell behind the blend rule,
-            because of a few days of sudden change (step 11).
+            Step 07 scores this model on the live feed. In its first weeks it beat “no change” clearly but fell behind the blend rule,
+            because of a few days of sudden change (step 11). Those weeks used the product versions since replaced; the live
+            scorecard restarted on 26 November 2026 with the retrained model.
           </p>
         </div>
       </div>

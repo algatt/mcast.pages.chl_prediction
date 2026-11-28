@@ -223,6 +223,46 @@ if (run_dir / "scores_by_version.json").exists():
             (run_dir / "scores_by_version.json").read_text(encoding="utf-8")
         )
     ]
+# The live scorecard counts only issue days whose chlorophyll, in the product
+# version the model was trained on, had been archived by the issue time. The
+# first such day is the first archived copy of that version that arrived on time.
+chl_version = live["versions"]["CHL"].split(",")[-1].strip()
+hour, minute = map(int, live["issue_time_utc"].split(":"))
+on_time_issue_days = []
+for path in list((ARCHIVE / "chl").glob("*.nc")) + list(
+    (ARCHIVE / "chl" / "revisions").glob("*.nc")
+):
+    with xr.open_dataset(path) as ds:
+        version = ds.attrs.get("source_dataset_version")
+        retrieved = ds.attrs.get("retrieved_utc")
+    if version != chl_version or not retrieved:
+        continue
+    # Chlorophyll is first usable on the day after it was measured (step 04).
+    issue_day = pd.Timestamp(path.stem.split("_")[0]) + pd.Timedelta(days=1)
+    cutoff = (issue_day + pd.Timedelta(hours=hour, minutes=minute)).tz_localize("UTC")
+    if pd.Timestamp(retrieved) <= cutoff:
+        on_time_issue_days.append(issue_day)
+evaluation["chl_version"] = chl_version
+evaluation["first_on_time_issue_day"] = (
+    f"{min(on_time_issue_days):%Y-%m-%d}" if on_time_issue_days else None
+)
+# The retrospective replay on the current version (copies downloaded late).
+if (run_dir / "scores_retrospective.json").exists():
+    evaluation["retrospective"] = [
+        {
+            "horizon": r["Horizon"],
+            "issue_days": r["Issue days"],
+            "pixel_days": r["Pixel-days"],
+            "first_issue_day": r["First issue day"],
+            "last_issue_day": r["Last issue day"],
+            "log_rmse_model": r["RMSE log10: Forecast model"],
+            "log_rmse_blend": r["RMSE log10: Blend rule"],
+            "gain": clean(r["Gain over blend (%)"]),
+            "low": clean(r["95% low"]),
+            "high": clean(r["95% high"]),
+        }
+        for r in json.loads((run_dir / "scores_retrospective.json").read_text())
+    ]
 # For comparison: the same gain on the 2025 test year, saved with the model in use (step 09).
 model_bundle = joblib.load(EXP / "models" / provenance["model_file"])
 evaluation["test_gains"] = [

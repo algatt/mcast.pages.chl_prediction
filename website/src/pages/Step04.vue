@@ -104,7 +104,7 @@ const sections = [
       </ul>
       <p>
         The step also cleans the data, decides which pixels to model, and divides the years into training,
-        validation and test periods. Its output is a single file of about 0.8 GB, ready for step 05.
+        validation and test periods. Its output is a single file of about 0.7 GB, ready for step 05.
       </p>
     </section>
 
@@ -219,7 +219,7 @@ const sections = [
       </div>
       <div class="my-6 grid gap-4 sm:grid-cols-2">
         <StatTile label="Implausible values removed" :value="fmt(qc.values_removed)"
-                  :detail="`chlorophyll values above 10 mg/m³, out of ${millions(qc.valid_values)} — including the 22,928 mg/m³ found in step 02`" />
+                  :detail="`chlorophyll values above 10 mg/m³, out of ${millions(qc.valid_values)} — including the largest, 2.4 million mg/m³, found in step 02`" />
         <StatTile label="Rarely observed pixels left out" :value="fmt(qc.pixels_rarely_observed)"
                   :detail="`seen fewer than 200 times in the training years; the typical pixel was seen ${fmt(qc.median_training_observations)} times`" />
       </div>

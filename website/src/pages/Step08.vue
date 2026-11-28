@@ -211,8 +211,10 @@ const step11 = steps.find((s) => s.number === '11')
           <div class="mt-1 font-semibold text-ink-950">Live versus archive values</div>
           <p class="mt-1 text-sm text-slate-600 leading-relaxed">
             The archive’s interim updates turned out to run about ten days behind, not a month, so the two versions of the same day could
-            be compared within weeks. They are practically identical, in values and in gaps, and the model behaves the same on both
+            be compared within weeks. They were practically identical, in values and in gaps, and the model behaved the same on both
             (<router-link :to="stepPath(step11)" class="font-semibold text-teal-800 hover:underline">step 11</router-link>).
+            Both have since been replaced by version 202611, which reads higher; the two new versions also agree closely, and
+            the models were retrained on the new archive (step 01).
           </p>
         </div>
         <div class="card">
@@ -263,7 +265,7 @@ const step11 = steps.find((s) => s.number === '11')
         <div class="card">
           <div class="font-semibold text-ink-950">A working live pipeline, not yet a validated one</div>
           <p class="mt-1 text-sm text-slate-600 leading-relaxed">
-            The live feed is saved every day (this step), and step 07 runs the model on it and scores the results. Step 07 reports the updated issue-time replay. Step 11 examines losses seen in an earlier autumn sample.
+            The live feed is saved every day (this step), and step 07 runs the model on it and scores the results. After the product change of November 2026 the models were retrained and the live scorecard restarted (step 07). Step 11 examines losses seen in an earlier autumn sample.
           </p>
         </div>
       </div>

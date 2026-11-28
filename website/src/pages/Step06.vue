@@ -14,6 +14,7 @@ const rows = grid.latitude.length
 const cols = grid.longitude.length
 const maps = nb06.pixel_maps
 const summary = (h) => maps[h].summary
+const overallGain = nb05.intervals.find((r) => r.horizon === '+1d' && r.baseline === 'Damped persistence')['Log RMSE gain (%)']
 
 const dateLabel = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 const pct = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`
@@ -173,7 +174,7 @@ const sections = [
       <div class="article">
         <h2>Two days, three forecasts</h2>
         <p>
-          A forecast covers all 12,190 modelled pixels, but it can only be checked where the satellite later
+          A forecast covers all 12,173 modelled pixels, but it can only be checked where the satellite later
           sees the sea. Pick a day and a lead time, then switch between the forecast, what was observed, and the error.
         </p>
       </div>
@@ -213,9 +214,8 @@ const sections = [
         <p>
           Two things show up. The forecast map is smoother than the observed one: the model predicts the typical value
           for what it knows, not the fine detail of eddies and filaments, which no forecast can know a week ahead. And
-          single days vary: in mid-February the model clearly beats both simple rules at +1 and +4 days (at +7 days it ties
-          with “no change” and beats the blend by a wide margin), but on 15 August the blend rule does slightly better
-          at +1 and +7 days. Step 05’s averages are the fair comparison; a single day
+          single days vary: in mid-February the model clearly beats both simple rules at every lead time, but on 15 August
+          it is the worst of the three at +1 day, and “no change” is best at +4 and +7 days. Step 05’s averages are the fair comparison; a single day
           tells you little.
         </p>
       </div>
@@ -272,7 +272,7 @@ const sections = [
         </p>
         <p>
           This also explains a detail of step 05. Measured pixel by pixel, the typical gain over the blend is
-          {{ pct(summary('1').median_pixel_gain) }} at +1 day, higher than step 05’s overall 5.4%. The overall score is weighted
+          {{ pct(summary('1').median_pixel_gain) }} at +1 day, higher than step 05’s overall {{ overallGain.toFixed(1) }}%. The overall score is weighted
           towards the coastal pixels, whose errors are largest, and that is where the model helps least.
         </p>
         <p>

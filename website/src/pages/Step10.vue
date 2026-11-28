@@ -282,8 +282,8 @@ const sections = [
       <div class="article">
         <p>
           At 1 day, the bloom model is the best of all ({{ signed(screen(1, 'Classifier').skill) }}). From 4 days on, the anomaly rule
-          is better than every model, and at 7 days the models fall below even the usual frequency. Step 09’s forecast, turned into a
-          probability, is behind the bloom model at every lead time: a forecast built for the average carries less information about blooms.
+          is better than every model, and the models fall below even the usual frequency. Step 09’s forecast, turned into a
+          probability, is behind the bloom model at 1 and 4 days: a forecast built for the average carries less information about blooms.
         </p>
         <p>
           The area-state inputs did not help: worse than the plain bloom model at every lead time. The models already see how far the
@@ -315,7 +315,8 @@ const sections = [
 
       <div class="article">
         <p>
-          Both the bloom model and the anomaly rule clearly beat the usual frequency, most at 1 day. But against each other, the bloom
+          Both the bloom model and the anomaly rule clearly beat the usual frequency at 1 and 4 days, most at 1 day; at 7 days the
+          rule still does, and the model’s range includes zero. But against each other, the bloom
           model is <strong>no better</strong>: {{ signed(test(1, 'Bloom model').skill_rule) }} at 1 day,
           {{ signed(test(4, 'Bloom model').skill_rule) }} at 4 and {{ signed(test(7, 'Bloom model').skill_rule) }} at 7, with ranges
           that include zero.
@@ -365,7 +366,7 @@ const sections = [
 
       <div class="article">
         <p>
-          At 1 day the model is nearly reliable up to about 30%, and too confident above that. At 4 and 7 days its probabilities
+          At 1 day the model is close to reliable: a little too cautious between 10% and 50%, and too confident above that. At 4 and 7 days its probabilities
           are squeezed the wrong way at both ends. Its higher forecasts are too high: forecasts of 20–30% came true
           {{ Math.round(100 * band(4, 0.2).observed_freq) }}% of the time at 4 days and {{ Math.round(100 * band(7, 0.2).observed_freq) }}%
           at 7. And its lowest are too low: pixels it gave under 1% bloomed {{ (100 * band(4, 0).observed_freq).toFixed(1) }}% and
@@ -384,10 +385,11 @@ const sections = [
       <div class="article">
         <h2>Two days in May</h2>
         <p>
-          The 2025 test day with the most observed blooms was {{ longDate(examples[0].target_date) }}. After two almost completely
-          cloudy days, the satellite saw chlorophyll across the area at nearly twice its usual May level: {{ fmt(examples[0].bloom_pixels) }}
-          of {{ fmt(examples[0].observed_pixels) }} observed pixels counted as blooms. The gap-filled product (step 01) shows the same
-          jump, so it is a real event — a modest one in absolute terms, against May’s low normal, and it lasted about a week.
+          The 2025 test day with the most observed blooms was {{ longDate(examples[0].target_date) }}:
+          {{ fmt(examples[0].bloom_pixels) }} of {{ fmt(examples[0].observed_pixels) }} observed pixels counted as blooms. The event
+          had begun two days earlier. After two almost completely cloudy days, the satellite on 16 May saw chlorophyll across the
+          area at nearly twice its usual May level. It was a modest event in absolute terms, against May’s low normal, and it
+          lasted about a week.
         </p>
       </div>
 
@@ -411,15 +413,17 @@ const sections = [
 
       <div class="article">
         <p>
-          On {{ shortDate(examples[0].target_date) }} nothing saw it coming: the newest observations were days old and normal, and every
-          method gave blooming pixels a probability of a few percent. No forecast built on yesterday’s satellite image can see a bloom
-          that starts under cloud.
+          The first day of the event followed two cloudy days: a forecast built on the latest satellite image has nothing to go
+          on when a bloom starts under cloud. By {{ shortDate(examples[0].target_date) }} the bloom was partly in the inputs: the model gave
+          blooming pixels {{ (100 * examples[0].mean_prob_on_blooms).toFixed(0) }}% on average, against
+          {{ (100 * examples[0].mean_prob_elsewhere).toFixed(0) }}% elsewhere, and the anomaly rule went further
+          ({{ (100 * examples[0].rule_prob_on_blooms).toFixed(0) }}%).
         </p>
         <p>
-          Three days later, on {{ shortDate(examples[1].target_date) }}, the bloom was in the inputs. Both methods now gave higher
-          probabilities where it was, but the anomaly rule went further ({{ (100 * examples[1].rule_prob_on_blooms).toFixed(0) }}% on
-          blooming pixels, against {{ (100 * examples[1].mean_prob_on_blooms).toFixed(0) }}% from the model). The model held back, and over
-          spring 2025 as a whole the rule did better (see the table at the end of the page).
+          Three days later, on {{ shortDate(examples[1].target_date) }}, cloud hid most of the area. On the pixels that were seen,
+          the rule again went further ({{ (100 * examples[1].rule_prob_on_blooms).toFixed(0) }}% on blooming pixels, against
+          {{ (100 * examples[1].mean_prob_on_blooms).toFixed(0) }}% from the model), and the model gave higher probabilities to pixels
+          that did not bloom than to those that did. Over spring 2025 as a whole the rule did better (see the table at the end of the page).
         </p>
       </div>
     </section>

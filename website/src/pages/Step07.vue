@@ -24,7 +24,8 @@ const step11 = steps.find((s) => s.number === '11')
 const step10 = steps.find((s) => s.number === '10')
 const step08 = steps.find((s) => s.number === '08')
 
-// The live forecast uses the model in use: the step 05 model until 20 October 2026, the step 09 model since.
+// The live forecast uses the model in use: the step 05 model until 20 October 2026, the step 09 model since
+// (retrained on archive version 202611 on 28 November 2026).
 const modelName = live.model_file.includes('step09') ? 'step 09 model' : 'step 05 model'
 
 const fallback = map('fallback')
@@ -94,10 +95,15 @@ const score = (h, method) => evaluation.scores.find((r) => r.horizon === `+${h}d
 const gainOf = (h) => evaluation.gains.find((g) => g.horizon === `+${h}d`)
 const testGainOf = (h) => evaluation.test_gains.find((g) => g.horizon === `+${h}d`)
 const vsNoChange = (h) => 100 * (1 - score(h, 'Forecast model').log_rmse / score(h, 'No change').log_rmse)
-const withRange = (r) => r && r.low !== null && r.high !== null
+const withRange = (r) => r && r.low != null && r.high != null
+// The scorecard counts issue days whose inputs, in the current product version, were archived on time.
+const firstOnTime = evaluation.first_on_time_issue_day ?? evaluation.first_issue_day
+const scoredH = H.filter((h) => score(h, 'Forecast model')?.log_rmse != null)
+const scoredDays = Math.max(0, ...H.map((h) => score(h, 'Forecast model')?.issue_days ?? 0))
+const retrospective = evaluation.retrospective ?? []
 const gainGroups = [
   {
-    title: `Replay, ${shortDate(evaluation.first_issue_day)} – ${shortDate(evaluation.last_target_day)} ${evaluation.last_target_day.slice(0, 4)}`,
+    title: `Live, ${shortDate(firstOnTime)} – ${shortDate(evaluation.last_target_day)} ${evaluation.last_target_day.slice(0, 4)}`,
     rows: H.filter((h) => withRange(gainOf(h))).map((h) => ({ label: days(h), value: gainOf(h).gain, low: gainOf(h).low, high: gainOf(h).high })),
   },
   {
@@ -105,9 +111,10 @@ const gainGroups = [
     rows: H.map((h) => ({ label: days(h), value: testGainOf(h).gain, low: testGainOf(h).low, high: testGainOf(h).high })),
   },
 ].filter((g) => g.rows.length)
-const behindRange = H.map((h) => -gainOf(h).gain)
-const allBehind = H.every((h) => gainOf(h).gain !== null && gainOf(h).gain < 0)
-const clearlyBehind = H.filter((h) => withRange(gainOf(h)) && gainOf(h).high < 0)
+const gainH = scoredH.filter((h) => gainOf(h)?.gain != null)
+const behindRange = gainH.map((h) => -gainOf(h).gain)
+const allBehind = gainH.length === H.length && gainH.every((h) => gainOf(h).gain < 0)
+const clearlyBehind = gainH.filter((h) => withRange(gainOf(h)) && gainOf(h).high < 0)
 
 // --- The hedge trial (step 12) --------------------------------------------------------------
 const hedgeTest = evaluation.hedge_test ?? null
@@ -140,7 +147,7 @@ const bloomGroups = evaluation.blooms
       { method: 'Anomaly rule', title: 'Anomaly rule against the usual frequency' },
     ].map((g) => ({
       title: g.title,
-      rows: H.filter((h) => bloomScore(h, g.method)?.low_vs_usual !== null).map((h) => {
+      rows: H.filter((h) => bloomScore(h, g.method)?.low_vs_usual != null).map((h) => {
         const r = bloomScore(h, g.method)
         return { label: days(h), value: r.skill_vs_usual, low: r.low_vs_usual, high: r.high_vs_usual }
       }),
@@ -177,12 +184,13 @@ const sections = [
         <li>reads the latest near-real-time chlorophyll and sea temperature from the local archive (step 08);</li>
         <li>builds the model’s inputs from them, exactly as for training ({{ live.n_inputs }} inputs for the model in use);</li>
         <li>issues a forecast for 1, 4 and 7 days ahead, and the chance of a bloom (step 10), and saves both with every input used;</li>
-        <li>reconstructs past forecasts using only locally available inputs at each cutoff and scores it against what the satellite later observed.</li>
+        <li>re-creates each past forecast using only the inputs that had been archived by its issue time, and scores it against what the satellite later observed.</li>
       </ol>
       <p>
         The last part needs patience: a 7-day forecast can only be scored with seven days of history behind it and a week
         later still. Copernicus keeps only one to two weeks of live chlorophyll, which is why step 08 saves every day as it
-        appears. The replay calendar starts on {{ longDate(evaluation.first_issue_day) }}. Missing inputs remain missing at each cutoff. The notebook also
+        appears. The scorecard starts on {{ longDate(firstOnTime) }}, the first issue day whose chlorophyll, in the product version the model
+        was trained on, had been archived on time. Missing inputs remain missing at each cutoff. The notebook also
         compares the forecasts with the gap-filled product on days the satellite saw nothing, but only as a consistency check,
         because that product is an estimate rather than an observation.
       </p>
@@ -273,49 +281,111 @@ const sections = [
 
     <section id="scores" class="mt-14 scroll-mt-24">
       <div class="article">
-        <h2>Near-real-time replay results</h2>
+        <h2>How it has done so far</h2>
         <p>
-          The forecast for every issue day from {{ longDate(evaluation.first_issue_day) }}, re-created from the saved live data, has been scored against the near-real-time
-          observation of the day it predicted, up to {{ longDate(evaluation.last_target_day) }}, using the recorded L3 target version. The concentration comparison requires both an observed target and a previous CHL reading for persistence.
+          In November 2026 Copernicus replaced the chlorophyll products with version {{ evaluation.chl_version }}, which reads
+          higher (step 01). The models were retrained on the new archive on 28 November 2026, and a model trained on one version
+          cannot fairly be fed, or scored against, the other. So the live scorecard was restarted. It counts only issue days whose
+          chlorophyll in the new version had been archived by the issue time, which begins with the forecast of
+          {{ longDate(firstOnTime) }}. Each forecast is scored against the near-real-time observation of the day it predicted, where
+          there is both an observed target and an earlier chlorophyll reading at the pixel.
+        </p>
+        <p v-if="!scoredH.length">
+          <strong>No forecast has been scored yet.</strong> Observations are archived up to {{ longDate(evaluation.last_target_day) }},
+          and no target day since the restart has had usable observations so far. Scores will appear here as clear days arrive.
+        </p>
+        <p v-else>
+          So far {{ scoredDays }} issue day{{ scoredDays === 1 ? ' has' : 's have' }} been scored at +1 day, with targets up to
+          {{ longDate(evaluation.last_target_day) }}.
         </p>
       </div>
 
-      <div class="grid gap-4 sm:grid-cols-3">
-        <StatTile v-for="h in H" :key="h" :label="days(h)"
+      <div v-if="scoredH.length" class="grid gap-4 sm:grid-cols-3">
+        <StatTile v-for="h in scoredH" :key="h" :label="days(h)"
                   :value="score(h, 'Forecast model').log_rmse.toFixed(3)"
-                  :detail="`typical log error over ${score(h, 'Forecast model').issue_days} issue days; blend rule ${score(h, 'Blend rule').log_rmse.toFixed(3)}, no change ${score(h, 'No change').log_rmse.toFixed(3)}`" />
+                  :detail="`typical log error over ${score(h, 'Forecast model').issue_days} issue day${score(h, 'Forecast model').issue_days === 1 ? '' : 's'}; blend rule ${score(h, 'Blend rule').log_rmse.toFixed(3)}, no change ${score(h, 'No change').log_rmse.toFixed(3)}`" />
       </div>
 
       <figure class="figure">
-        <div class="figure-title">The model against the blend rule, live and in the {{ evaluation.test_year }} test</div>
+        <div class="figure-title">The model against the blend rule{{ gainGroups.length > 1 ? `, live and in the ${evaluation.test_year} test` : ` in the ${evaluation.test_year} test` }}</div>
         <div class="figure-subtitle">Reduction in typical log error; dot = estimate, line = 95% range from resampling whole days</div>
         <div class="mt-5">
           <IntervalChart :groups="gainGroups" />
         </div>
         <figcaption class="figure-caption">
           Positive means the model beats the blend rule. Teal: the whole range is above zero. Grey: the range includes zero or lies
-          below it. Each panel has its own scale.
+          below it. Each panel has its own scale. A live panel appears once a lead time has at least 10 scored issue days.
         </figcaption>
       </figure>
 
-      <div class="article">
+      <div v-if="gainH.length" class="article">
         <p>
-          The model reduced log-scale RMSE against “no change” by
-          {{ Math.round(Math.min(...H.map(vsNoChange))) }}–{{ Math.round(Math.max(...H.map(vsNoChange))) }}% at every lead time
-          (15–18% in the 2025 test).
+          <template v-if="scoredH.length === H.length">
+            The model reduced log-scale RMSE against “no change” by
+            {{ Math.round(Math.min(...H.map(vsNoChange))) }}–{{ Math.round(Math.max(...H.map(vsNoChange))) }}% across the lead times
+            (14–18% in the 2025 test).
+          </template>
           <template v-if="allBehind">
             But it is <strong>behind the blend rule</strong>, by {{ Math.round(Math.min(...behindRange)) }}–{{ Math.round(Math.max(...behindRange)) }}%<template v-if="clearlyBehind.length">,
             clearly so at {{ clearlyBehind.map(days).join(' and ') }}</template>, where in {{ evaluation.test_year }} it was ahead at every lead time.
           </template>
           <template v-else>
-            Against the blend rule, the replay gains are {{ H.map((h) => `${signed(gainOf(h).gain)} at ${days(h)}`).join(', ') }}, against
+            Against the blend rule, the live gains are {{ gainH.map((h) => `${signed(gainOf(h).gain)} at ${days(h)}`).join(', ') }}, against
             {{ H.map((h) => signed(testGainOf(h).gain)).join(', ') }} in {{ evaluation.test_year }}.
           </template>
+          With so few days these figures can still move a great deal.
+        </p>
+      </div>
+
+      <div v-if="retrospective.length" class="article mt-8">
+        <h3 class="text-lg font-semibold text-ink-950">A look back on the new version</h3>
+        <p>
+          When the new version appeared, the live feed also offered it for earlier days, back to 9 November. Those copies were
+          downloaded after their issue times, so they are not a record of forecasts that could have been issued. They do allow the
+          retrained model to be tried on this autumn’s data, with inputs and targets in the same version:
+        </p>
+      </div>
+      <div v-if="retrospective.length" class="overflow-x-auto my-6">
+        <table class="data-table">
+          <thead><tr><th>Lead time</th><th class="text-right">Issue days</th><th class="text-right">Model</th>
+            <th class="text-right">Blend rule</th><th class="text-right">Gain over the blend</th></tr></thead>
+          <tbody>
+            <tr v-for="r in retrospective" :key="r.horizon">
+              <td class="font-semibold text-ink-950">{{ days(Number(r.horizon.slice(1, -1))) }}</td>
+              <td class="num">{{ r.issue_days }}</td>
+              <td class="num">{{ r.log_rmse_model.toFixed(3) }}</td>
+              <td class="num">{{ r.log_rmse_blend.toFixed(3) }}</td>
+              <td class="num">{{ signed(r.gain) }}<template v-if="r.low != null"> ({{ signed(r.low) }} to {{ signed(r.high) }})</template></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="mt-2 text-xs text-slate-500">
+          Typical log error, issue days {{ shortDate(retrospective[0].first_issue_day) }} – {{ shortDate(retrospective[0].last_issue_day) }}
+          and their targets; lower is better. A 95% range is given only with at least 10 issue days.
+        </p>
+      </div>
+      <div v-if="retrospective.length" class="article">
+        <p>
+          On these few days the retrained model cannot be told apart from the blend rule at +1 day, and is behind it at +4 and +7
+          days, on very few days.
+        </p>
+      </div>
+
+      <div class="article mt-8">
+        <h3 class="text-lg font-semibold text-ink-950">Before the restart</h3>
+        <p>
+          Until late November 2026 the first version of the model was scored on the old product version (202211). On the 16
+          issue days where inputs and targets were both in that version, its gain over the blend rule at +1 day was −0.6% (95% range
+          −5.8% to +10.4%), with −7.6% at +4 days and −14.5% at +7 days on fewer days: level with the blend at one day, and behind
+          it further ahead. Four issue days mixed old-version inputs with new-version targets; they appeared to favour the model
+          (+15.9% at +1 day), but only because the blend rule, which leans most on the latest value, is penalised most when the
+          targets step up. They are not counted.
+          <router-link v-if="step11" :to="stepPath(step11)" class="font-semibold text-teal-800 hover:underline">Step 11</router-link><span v-else>Step 11</span>
+          examines an earlier snapshot of those weeks.
         </p>
         <p>
-          <router-link v-if="step11" :to="stepPath(step11)" class="font-semibold text-teal-800 hover:underline">Step 11</router-link><span v-else>Step 11</span>
-          examines an earlier autumn window. The replay intervals above resample whole issue days independently.
-          Neighbouring days may share conditions. Collecting forecasts at issuance will provide a separate prospective test.
+          The ranges resample whole issue days independently, although neighbouring days may share conditions. Issuing and
+          freezing each forecast on its day, rather than re-creating it later, would be a stricter test and is planned.
         </p>
       </div>
 
@@ -324,9 +394,9 @@ const sections = [
         <p>
           One remedy needs no new data: average the model’s forecast and the blend rule’s, on the log scale
           (<router-link v-if="step12" :to="stepPath(step12)" class="font-semibold text-teal-800 hover:underline">step 12</router-link><span v-else>step 12</span>).
-          On the archive it gives up a little of the model’s gain in a normal year and limits the damage on days like the ones above. Because
-          those days prompted it, it is judged on replay issue days from {{ longDate(hedgeTest.test_from) }}, alongside the model and the
-          blend rule.
+          On the archive it gives up a little of the model’s gain in a normal year and limits the damage on days when the model loses to the blend. Such days
+          in October and November 2026 prompted it, so they cannot judge it. The trial began on 15 November and was restarted with the
+          retrained model: it counts issue days from {{ longDate(hedgeTest.test_from) }}, alongside the model and the blend rule.
         </p>
         <p>
           The rule, fixed before the trial: once the 1-day forecast has {{ hedgeTest.decision_days }} scored issue days, publish the hedge or
@@ -372,7 +442,8 @@ const sections = [
                    aria-label="Live bloom probability forecast" />
         </div>
         <figcaption class="figure-caption">
-          The step 10 test found the model’s high probabilities too high: read anything above about 30% as “likely”, not as an exact chance.
+          The step 10 test found the model’s high probabilities too high, above about 50% at 1 day and above about 10% at 4 and 7 days:
+          read them as “more likely than usual”, not as exact chances.
         </figcaption>
       </figure>
 
@@ -421,10 +492,11 @@ const sections = [
         <li><strong>Sudden changes.</strong> Step 11 examined rapid changes in the earlier autumn window. Step 12 found that, in the
           archive, days of strong wind come before such changes: sudden-change days are about twice as common after the windiest days as
           after the calmest. But wind says how much chlorophyll is likely to change, not which way, so using it needs a new model. The
-          archive has saved the live wind since 15 November 2026 for that. Meanwhile the hedge is on trial (above).</li>
+          archive has saved the live wind since 15 November 2026 for that. Meanwhile the hedge is on trial (above). Both steps used the
+          product versions and the model in use before the retraining.</li>
         <li><strong>Delivery times.</strong> Use the download times recorded by step 08 to check how often chlorophyll really
           arrives before 20:30 UTC, the margin every forecast depends on.</li>
-        <li><strong>Version changes.</strong> The live chlorophyll and wind feeds moved to 202611 in November. On 9–22 November, median L3 chlorophyll was 22.7% higher across 88,689 shared valid pixel-days in the replacement copies. The share above the same historical threshold rose from 0.80% to 5.39%. The evaluation records the target files used. SST version 202311 is scheduled to retire on 12 January 2027.</li>
+        <li><strong>Version changes.</strong> The live chlorophyll and wind feeds moved to 202611 in November. On 9–22 November, median L3 chlorophyll was 22.7% higher across 88,689 shared valid pixel-days in the replacement copies. The archive was reprocessed in the same way, so the models were retrained on it and the live scorecard restarted (above). SST version 202311 is scheduled to retire on 12 January 2027, and may need the same treatment.</li>
       </ol>
       <p>
         Until those checks are done, the live forecast is a working demonstration, not a validated service.

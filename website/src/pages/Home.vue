@@ -3,10 +3,17 @@ import { steps, stepPath } from "../data/steps.js";
 
 import nb07 from "../data/nb07.json";
 
-const nextDay = nb07.evaluation.gains.find((row) => row.horizon === "+1d");
-const nextDayByVersion = (nb07.evaluation.by_version ?? []).filter(
-  (row) => row.horizon === "+1d",
+const live = nb07.evaluation;
+const liveNextDay = live.gains.find(
+  (row) => row.horizon === "+1d" && row.gain !== null,
 );
+const longDate = (d) =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 const rules = [
   {
     title: "Only real observations",
@@ -160,7 +167,7 @@ const rules = [
               Clearly better than “no change”
             </div>
             <p class="mt-1 text-sm text-slate-600 leading-relaxed">
-              Forecast errors are 15–18% smaller than simply repeating the
+              Forecast errors are 14–18% smaller than simply repeating the
               latest observation, at every lead time.
             </p>
           </li>
@@ -173,7 +180,7 @@ const rules = [
               value for the time of year, the model in use gains about 7% at 1
               day, 4% at 4 days and 3% at 7 days — the last only just clear of
               the uncertainty. Letting the model see the neighbourhood and
-              recent change (step 09) added about a third to the first model’s
+              recent change (step 09) added about a quarter to the first model’s
               gains.
             </p>
           </li>
@@ -188,33 +195,29 @@ const rules = [
           </li>
           <li class="card">
             <div class="font-semibold text-ink-950">
-              Next-day forecast in the near-real-time replay
+              Live forecasting: restarted on a new data version
             </div>
             <p class="mt-1 text-sm text-slate-600 leading-relaxed">
-              <template v-if="nextDayByVersion.length">
-                The live chlorophyll feed changed version in November 2026 and
-                the new version reads about 23% higher, so the replay is
-                reported separately for each pairing of input and target
-                version. Next-day gain in log-scale RMSE against the blend:
-                <span v-for="(row, i) in nextDayByVersion" :key="row.versions">
-                  {{ row.versions }}, {{ row.issue_days }} issue days,
-                  {{ row.gain.toFixed(1) }}%<template v-if="row.low !== null">
-                    (95% interval {{ row.low.toFixed(1) }}% to
-                    {{ row.high.toFixed(1) }}%)</template
-                  ><template v-if="!row.same_version">
-                    (mixed versions, not a fair comparison)</template
-                  >{{ i < nextDayByVersion.length - 1 ? "; " : "." }}
-                </span>
+              In its first weeks on live data the model was level with the
+              blend rule a day ahead and behind it further ahead. In November
+              2026 Copernicus reprocessed the chlorophyll products, which now
+              read 14–31% higher, so the models were retrained and the live
+              scorecard restarted on
+              {{ longDate(live.first_on_time_issue_day ?? live.first_issue_day) }}.
+              <template v-if="liveNextDay">
+                Over {{ liveNextDay.issue_days }} scored issue days since, the
+                next-day gain against the blend is
+                {{ liveNextDay.gain.toFixed(1) }}%<template
+                  v-if="liveNextDay.low !== null"
+                >
+                  (95% interval {{ liveNextDay.low.toFixed(1) }}% to
+                  {{ liveNextDay.high.toFixed(1) }}%)</template
+                >.
               </template>
               <template v-else>
-                Over {{ nextDay.issue_days }} scored issue days, the next-day
-                model’s gain in log-scale RMSE against the blend was
-                {{ nextDay.gain.toFixed(1) }}% (95% interval
-                {{ nextDay.low.toFixed(1) }}% to
-                {{ nextDay.high.toFixed(1) }}%).
+                Too few days have been scored since to say how it is doing.
               </template>
-              Step 07 reconstructs forecasts using the files available at each
-              issue time. Scheduled daily forecast issuance is planned.
+              Step 07 has the details.
             </p>
           </li>
         </ul>

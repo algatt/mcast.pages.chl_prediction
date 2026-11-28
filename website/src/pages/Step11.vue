@@ -129,7 +129,8 @@ const sections = [
 <template>
   <StepLayout number="11" :sections="sections">
     <template #lead>
-      This analysis uses the 14 November 2026 snapshot. Step 07 contains the updated issue-time replay.
+      This analysis uses the 14 November 2026 snapshot, with the product versions and the model in use at that time. Both were
+      replaced in late November 2026 (step 01), so this page is a record of that analysis. Step 07 contains the current live scores.
       On live data the model has fallen behind a simple rule it beat in every test. This step looks for the reason, one
       suspect at a time, and finds that it is not the live data at all.
     </template>

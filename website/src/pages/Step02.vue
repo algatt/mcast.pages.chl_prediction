@@ -115,7 +115,7 @@ const gridRows = [
         which in a forecasting experiment is the same as cheating or being wrong.
       </p>
       <p>
-        It then prints the range of every variable, which is the quickest way to spot nonsense. Two
+        It then prints the range of every variable, which is the quickest way to spot nonsense. Three
         things came out of that check:
       </p>
       <ul>
@@ -127,14 +127,19 @@ const gridRows = [
         <li>
           <strong>One chlorophyll value is {{ fmt(ranges.chl_max_mg_m3) }} mg/m³.</strong> Open-sea values
           here are typically 0.05–2 mg/m³, so this is a failed retrieval, not a bloom. It comes from a
-          pixel at the edge of Malta’s coast that was observed only four times in 18 years.
+          pixel on the Sicilian coast, and a few hundred other values are impossibly high too.
+        </li>
+        <li>
+          <strong>68,046 chlorophyll values are negative, at about −999.</strong> This is a “no data” marker
+          that the archive version of November 2026 leaves in the file at 171 pixels without flagging it as
+          missing. A concentration cannot be negative, so this step sets those values to missing.
         </li>
       </ul>
       <div class="not-prose callout callout-later">
         <div class="label-caps !text-amber-800">Looking ahead · step 04</div>
         <p class="mt-2 text-sm leading-relaxed text-slate-700">
-          The impossible value is left in place here, because this step only combines data. Step 04
-          deals with it: it treats chlorophyll above 10 mg/m³ as missing (246 values out of 41 million)
+          The impossibly high values are left in place here, because this step only combines data. Step 04
+          deals with them: it treats chlorophyll above 10 mg/m³ as missing (317 values out of 38 million)
           and leaves out pixels observed fewer than 200 times in the training years, which are mostly
           coastal pixels like this one.
         </p>

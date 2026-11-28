@@ -109,8 +109,8 @@ const sections = [
         and what a forecast has to beat.
       </p>
       <p>
-        The charts here use the same quality rule as step 04, so the impossible chlorophyll value found in
-        step 02 is already removed. The notebook draws the coverage, gap and seasonal charts; the comparison of the
+        The charts here use the same quality rule as step 04, so the impossible chlorophyll values found in
+        step 02 are already removed. The notebook draws the coverage, gap and seasonal charts; the comparison of the
         two eras, the within-season correlations and the day-by-day difference curves are calculated from the same
         file for this page.
       </p>
@@ -179,8 +179,8 @@ const sections = [
 
       <div class="article mt-8">
         <p>
-          The last number matters most for forecasting. Even when a pixel is visible today, there is roughly a
-          one-in-three chance it will be cloudy tomorrow. A forecast must therefore work from “the most recent
+          The last number matters most for forecasting. Even when a pixel is visible today, there is about a
+          {{ Math.round(100 - reobserved[0].pct) }}% chance it will be cloudy tomorrow. A forecast must therefore work from “the most recent
           observation, however old”, and know how old it is. Step 04 builds exactly that.
         </p>
       </div>
@@ -205,9 +205,9 @@ const sections = [
           <LineChart
             :series="cycleSeries"
             :x-domain="[1, 12]"
-            :y-domain="[0, 0.2]"
+            :y-domain="[0, 0.25]"
             :x-ticks="MONTH_SHORT.map((label, i) => ({ value: i + 1, label }))"
-            :y-ticks="[0, 0.05, 0.1, 0.15, 0.2]"
+            :y-ticks="[0, 0.05, 0.1, 0.15, 0.2, 0.25]"
             :y-format="(v) => v.toFixed(2)"
             :value-format="mg"
             :x-format="(m) => MONTH_LONG[m - 1]"
@@ -259,9 +259,9 @@ const sections = [
           <div class="figure-title">Against sea temperature</div>
           <div class="figure-subtitle">{{ relations.sst.days.toLocaleString('en-GB') }} days</div>
           <div class="mt-3">
-            <LineChart :series="relationSeries('sst', '#cc5a26')" :x-domain="[14, 30]" :y-domain="[0, 0.16]"
+            <LineChart :series="relationSeries('sst', '#cc5a26')" :x-domain="[14, 30]" :y-domain="[0, 0.24]"
                        :x-ticks="[14, 18, 22, 26, 30].map((v) => ({ value: v, label: `${v}` }))"
-                       :y-ticks="[0, 0.04, 0.08, 0.12, 0.16]" :y-format="(v) => v.toFixed(2)" :value-format="mg"
+                       :y-ticks="[0, 0.06, 0.12, 0.18, 0.24]" :y-format="(v) => v.toFixed(2)" :value-format="mg"
                        :x-format="(v) => `${(v - 0.5).toFixed(0)}–${(v + 0.5).toFixed(0)} °C`"
                        x-title="Sea temperature (°C)" y-title="Chlorophyll (mg/m³)" :height="230" :show-legend="false" :show-end-labels="false"
                        aria-label="Typical chlorophyll against sea temperature" />
@@ -271,9 +271,9 @@ const sections = [
           <div class="figure-title">Against morning wind speed</div>
           <div class="figure-subtitle">{{ relations.wind.days.toLocaleString('en-GB') }} days, 2019–2025</div>
           <div class="mt-3">
-            <LineChart :series="relationSeries('wind', '#5f51c9')" :x-domain="[1, 12]" :y-domain="[0, 0.16]"
+            <LineChart :series="relationSeries('wind', '#5f51c9')" :x-domain="[1, 12]" :y-domain="[0, 0.24]"
                        :x-ticks="[2, 4, 6, 8, 10, 12].map((v) => ({ value: v, label: `${v}` }))"
-                       :y-ticks="[0, 0.04, 0.08, 0.12, 0.16]" :y-format="(v) => v.toFixed(2)" :value-format="mg"
+                       :y-ticks="[0, 0.06, 0.12, 0.18, 0.24]" :y-format="(v) => v.toFixed(2)" :value-format="mg"
                        :x-format="(v) => `${(v - 0.5).toFixed(0)}–${(v + 0.5).toFixed(0)} m/s`"
                        x-title="Wind speed (m/s)" y-title="Chlorophyll (mg/m³)" :height="230" :show-legend="false" :show-end-labels="false"
                        aria-label="Typical chlorophyll against wind speed" />

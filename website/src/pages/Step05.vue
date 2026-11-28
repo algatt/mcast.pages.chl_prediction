@@ -170,7 +170,7 @@ const sections = [
       </p>
       <p>
         There is one model per lead time (1, 4 and 7 days), each predicting log₁₀ chlorophyll. Training uses a random
-        {{ Math.round(nb05.train_sample_fraction * 100) }}% of the training examples — about 11 million while choosing the
+        {{ Math.round(nb05.train_sample_fraction * 100) }}% of the training examples — about 10 million while choosing the
         inputs, about 12 million for the final model — because neighbouring pixels on the same day are nearly copies of each other, and a sample loses little while
         saving a lot of memory. Every day of the training years is still represented.
       </p>
@@ -196,16 +196,16 @@ const sections = [
           <GainTable :rows="validationRows" />
         </div>
         <figcaption class="figure-caption">
-          Validation year 2024, about 2.5 million scored forecasts per lead time.
+          Validation year 2024, about 2.4 million scored forecasts per lead time.
         </figcaption>
       </figure>
 
       <div class="article">
         <p>
-          Chlorophyll history, season and location give about half of the gain at 1 day, but nothing beyond the blend
-          at 4 and 7 days. Adding the usual-value input on its own changes little: with location and season, the model
-          can already learn it. <strong>Sea temperature</strong> is what lifts every lead time, as step 03 suggested.
-          <strong>Wind</strong> adds about one more percentage point at 1 day and nothing at 4 days, while making a live
+          Chlorophyll history, season and location give about half of the gain at 1 day, but fall behind the blend
+          at 4 and 7 days. Adding the usual-value input brings those two lead times back level with the blend.
+          <strong>Sea temperature</strong> is what lifts every lead time, as step 03 suggested.
+          <strong>Wind</strong> adds about one more percentage point at 1 day but takes one away at 4 days, while making a live
           forecast depend on a third data feed. The final model therefore uses the 11 inputs without wind.
         </p>
       </div>
@@ -243,7 +243,8 @@ const sections = [
         </div>
         <figcaption class="figure-caption">
           Same 2024 validation forecasts throughout; a 30% sample of each training period, so the 2017–2023 runs had about
-          half as many examples.
+          half as many examples. This comparison was run once, on the archive version in use before November 2026
+          (step 01), and was not repeated on the new version.
         </figcaption>
       </figure>
 
@@ -318,7 +319,8 @@ const sections = [
         <p>
           Against “no change” and against the usual value, the model wins clearly at every lead time. Against the blend
           rule the picture is honest but modest: <strong>{{ damped(1)['Log RMSE gain (%)'].toFixed(1) }}%</strong> better at
-          1 day, <strong>{{ damped(4)['Log RMSE gain (%)'].toFixed(1) }}%</strong> at 4 days (only just clear of zero), and
+          1 day, <strong>{{ damped(4)['Log RMSE gain (%)'].toFixed(1) }}%</strong> at 4 days (range
+          {{ damped(4)['95% interval low'].toFixed(1) }} to {{ damped(4)['95% interval high'].toFixed(1) }}%, clear of zero but not by much), and
           <strong>{{ damped(7)['Log RMSE gain (%)'].toFixed(1) }}%</strong> at 7 days, where the range
           ({{ damped(7)['95% interval low'].toFixed(1) }} to +{{ damped(7)['95% interval high'].toFixed(1) }}%) includes no gain at all.
         </p>
@@ -339,7 +341,7 @@ const sections = [
         </div>
         <figcaption class="figure-caption">
           Seasons follow the target day. High-chlorophyll days are those where the observed value is at least 1.6 times the
-          usual value for the month; there are about 66,000 of them per lead time.
+          usual value for the month; there are about 93,000 of them per lead time.
         </figcaption>
       </figure>
 
@@ -350,7 +352,7 @@ const sections = [
           beyond the first day.
         </p>
         <p>
-          On <strong>high-chlorophyll days</strong> it has no advantage at all, and like every rule it underestimates them,
+          On <strong>high-chlorophyll days</strong> it has little advantage, and like every rule it underestimates them,
           by about {{ (-high(1).bias_model).toFixed(2) }} mg/m³ on average at 1 day and
           {{ (-high(7).bias_model).toFixed(2) }} mg/m³ at 7 days, with a median error of
           {{ Math.round(high(1).median_rel_err_model) }}–{{ Math.round(high(7).median_rel_err_model) }}%. This is the expected
@@ -372,9 +374,10 @@ const sections = [
           </p>
         </div>
         <div class="card">
-          <div class="font-semibold text-ink-950">4 days ahead: marginal</div>
+          <div class="font-semibold text-ink-950">4 days ahead: small</div>
           <p class="mt-1 text-sm text-slate-600 leading-relaxed">
-            A small gain over the blend ({{ damped(4)['Log RMSE gain (%)'].toFixed(1) }}%) that is only just distinguishable from none.
+            A small gain over the blend ({{ damped(4)['Log RMSE gain (%)'].toFixed(1) }}%, range
+            {{ damped(4)['95% interval low'].toFixed(1) }} to {{ damped(4)['95% interval high'].toFixed(1) }}%).
           </p>
         </div>
         <div class="card">

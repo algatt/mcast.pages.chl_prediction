@@ -100,19 +100,22 @@ Keep at least one run a day: the live feed keeps only about 9 days of chlorophyl
      probabilities** (`bloom_probabilities.nc` and `.png`, from the step 10 model).
    - **Scores of past live forecasts** against what the satellite later saw, for the model, the
      blend rule and "no change", with the gain over the blend rule and its 95% range, saved in
-     `experiment_v2/data/processed/nrt_evaluation/<run time>/`. Issue days count from
-     26 October 2026, the first with a complete 7-day history in the archive.
+     `experiment_v2/data/processed/nrt_evaluation/<run time>/`. Only issue days whose
+     chlorophyll, in the product version the model was trained on (202611), had been archived by
+     the issue time are counted: from 26 November 2026. A second table, the retrospective replay
+     (`scores_retrospective.json`), also uses new-version copies downloaded late, from 16 November.
    - **Live bloom scores** (`bloom_scores.json` in the same folder): the bloom model and the
      anomaly rule against the usual bloom frequency.
    - **The hedge test** (`hedge_test.json`, same folder): the model, the hedge (model and blend
      averaged on the log scale) and the blend rule, on issue days from `HEDGE_TEST_FROM`
-     (15 November 2026) only. Its last line says whether the decision rule has been reached:
+     (26 November 2026, when the trial was restarted with the retrained model) only. Its last line says whether the decision rule has been reached:
      after `HEDGE_DECISION_DAYS` (30) scored issue days at +1 day, publish the hedge or the blend
      only if its gain over the model has a 95% range above zero. Both settings are in
      `chlforecast/config.py`; do not change them during the test.
 
-   The scores grow by about one issue day per day. As of mid-November 2026 the model beats
-   "no change" by about 20% but trails the blend rule; step 11 explains why.
+   The scores grow by about one issue day per clear day. The scorecard was restarted on
+   26 November 2026, so it starts empty; the tables show 0 days and NaN until the first clear
+   target day.
 
 Each run of step 07 creates new `nrt_forecasts/<run time>/` and `nrt_evaluation/<run time>/`
 folders. If you ran it several times in one day, delete the extras and keep the last one.
@@ -143,6 +146,10 @@ they still match the figures.
 ```bash
 experiment_v2/.venv/bin/python website/scripts/build_nb11_data.py
 ```
+
+**Do not run this at present.** The step 11 page describes the run of 14 November 2026, and the
+script reads the newest Part B folder, which is now the run of 27 November made across the version
+change. Running it would put those results under text that does not describe them.
 
 It reads the newest Part A and Part B folders in `experiment_v2/data/processed/my_vs_nrt/`. Part B
 downloads the archive's latest interim chlorophyll itself (about ten days behind real time), so
@@ -205,7 +212,7 @@ the build succeeds.
 |---|---|---|
 | `models/chl_forecast_1_4_7d.joblib` | The first model (step 05), 11 inputs. Kept unchanged as the record. | Steps 05–06, their website pages, part 2 of the check |
 | `models/chl_forecast_candidate_step09.joblib` | Saved by step 09; the tested candidate. | The promotion script |
-| `models/chl_forecast_step09.joblib` | **The model in use** since 21 October 2026, 18 inputs. Built from the candidate. | Step 07 (the live forecast), step 09's page, part 3 of the check |
+| `models/chl_forecast_step09.joblib` | **The model in use** since 21 October 2026, 18 inputs; retrained on archive version 202611 on 28 November 2026. Built from the candidate. | Step 07 (the live forecast), step 09's page, part 3 of the check |
 | `models/bloom_step10.joblib` | The bloom probability model and its results (step 10). | Step 07 (live bloom probabilities), step 10's page |
 
 `config.MODEL_PATH` points to the model in use; `config.STEP05_MODEL_PATH` to the first one.
@@ -274,8 +281,8 @@ the code and the website are committed.
 
 | Date | What |
 |---|---|
-| **24 November 2026** | The archive (multi-year) chlorophyll versions pinned in `01-Data Acquisition.ipynb` (L3 `202411`, L4 `202311`) are retired. Steps 01–06 need moving to the new versions, re-running in order, the check script, and the website data refreshing. Step 11 Part B downloads the archive chlorophyll without a pinned version, so after this date it compares the live feed with the new version. |
-| **About late December 2026** | The hedge test reaches 30 scored issue days at +1 day (fully cloudy days do not count, so possibly later). Step 07's hedge cell then states the decision; if it is the hedge or the blend, ask Claude to switch the published forecast and the website. |
+| **Done, 27–28 November 2026** | The archive chlorophyll moved to version `202611` (about 14–31% higher). Steps 01–06, 09 and 10 were re-run on it, the models retrained and promoted, step 07 restricted to `202611` live copies, and the website refreshed. The old downloads and models are in `experiment_v2/data/backup_v202411/` (not in git). The archive wind version `202311` was retired too: the saved files still work, but step 01 cannot download them again without moving to `202611`. |
+| **About early January 2027** | The hedge test reaches 30 scored issue days at +1 day (fully cloudy days do not count, so possibly later). Step 07's hedge cell then states the decision; if it is the hedge or the blend, ask Claude to switch the published forecast and the website. |
 | **12 January 2027** | The near-real-time gap-filled chlorophyll (`202207`) and temperature (`202311`) versions are retired. The archive's versions are pinned, so it will not switch by itself: when the new versions appear (a `NOTE` in the run log), archive both versions side by side for a couple of weeks, compare them, then change `version` in `SOURCES` in `chlforecast/archive.py`. If the old version disappears first, runs fail with a message naming it. |
 | **After the winter** | Enough live data to score the forecast in the season that matters most — worth a proper write-up on steps 07, 08 and 11. |
 

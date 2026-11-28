@@ -61,16 +61,16 @@ const sections = [
 ]
 
 const delivery = [
-  { data: 'Chlorophyll (L3)', archive: 'Reprocessed periodically; interim updates about 31 days behind', live: 'The day after the satellite pass, by 20:00 UTC' },
+  { data: 'Chlorophyll (L3)', archive: 'Reprocessed periodically; interim updates about 10 days behind', live: 'The day after the satellite pass, by 20:00 UTC' },
   { data: 'Sea temperature', archive: 'About one month behind', live: 'The same day, by 12:00 UTC (night-time passes)' },
   { data: 'Wind (ASCAT)', archive: 'Monthly, about 3–4 months behind', live: 'The previous day’s passes, at about 07:00 UTC' },
 ]
 
 const versions = [
-  { data: 'Chlorophyll L3', id: 'cmems_obs-oc_med_bgc-plankton_my_l3-multi-1km_P1D', version: '202411', note: 'Retires 24 Nov 2026' },
-  { data: 'Chlorophyll L4', id: 'cmems_obs-oc_med_bgc-plankton_my_l4-gapfree-multi-1km_P1D', version: '202311', note: 'Retires 24 Nov 2026' },
+  { data: 'Chlorophyll L3', id: 'cmems_obs-oc_med_bgc-plankton_my_l3-multi-1km_P1D', version: '202611', note: 'Replaced 202411 in Nov 2026' },
+  { data: 'Chlorophyll L4', id: 'cmems_obs-oc_med_bgc-plankton_my_l4-gapfree-multi-1km_P1D', version: '202611', note: 'Replaced 202311 in Nov 2026' },
   { data: 'Sea temperature', id: 'cmems_obs-sst_med_phy_my_l3s_P1D-m', version: '202511', note: '' },
-  { data: 'Wind, two passes', id: 'cmems_obs-wind_glo_phy_my_l3-metopb-ascat-{asc,des}-0.125deg_P1D-i', version: '202311', note: 'Retires 24 Nov 2026' },
+  { data: 'Wind, two passes', id: 'cmems_obs-wind_glo_phy_my_l3-metopb-ascat-{asc,des}-0.125deg_P1D-i', version: '202311', note: 'Retired 24 Nov 2026; saved copy kept' },
 ]
 </script>
 
@@ -116,7 +116,7 @@ const versions = [
           of sea pixels had a valid value on an average day.
         </p>
         <p>
-          The map shows one winter day, {{ exampleDate }}. Switch between the views to see what the
+          The map shows one late-autumn day, {{ exampleDate }}. Switch between the views to see what the
           satellites actually observed, what the gap-filled product shows, and which pixels it invented.
         </p>
       </div>
@@ -132,8 +132,8 @@ const versions = [
         </div>
         <figcaption class="figure-caption">
           Copernicus Marine multi-sensor products for the Mediterranean, 1 km daily. On this day
-          chlorophyll along the Sicilian coast (median 0.67 mg/m³) is about six times that of the open
-          channel and the waters around Malta (about 0.11 mg/m³). Land pixels are those the gap-filled
+          chlorophyll along the Sicilian coast is nearly twice that of the open channel and the waters
+          around Malta (medians of about 0.17 and 0.10 mg/m³). Land pixels are those the gap-filled
           product never fills.
         </figcaption>
       </figure>
@@ -163,13 +163,14 @@ const versions = [
         <StatTile label="Identical" :value="`${comparison.exactly_equal_pct.toFixed(1)}%`"
                   detail="of L4 values equal L3 exactly, where both exist" />
         <StatTile label="Small adjustments" :value="`${comparison.changed_mae.toFixed(4)}`"
-                  detail="mg/m³: average change to the remaining few observed values" />
+                  detail="mg/m³: average change to the other observed values" />
       </div>
 
       <div class="article mt-8">
         <p>
-          So where L4 and L3 overlap, L4 simply <em>is</em> L3. Everything L4 adds is interpolation —
-          {{ filledPct.toFixed(0) }}% of its values. That matters in two ways:
+          So where L4 and L3 overlap, L4 stays very close to L3: {{ comparison.exactly_equal_pct.toFixed(0) }}% of
+          its values are identical, and the rest differ by {{ comparison.changed_mae.toFixed(3) }} mg/m³ on average.
+          Everything else L4 adds is interpolation — {{ filledPct.toFixed(0) }}% of its values. That matters in two ways:
         </p>
         <ul>
           <li><strong>Training.</strong> A model trained on L4 would partly learn to reproduce the
@@ -319,11 +320,18 @@ const versions = [
         </table>
       </div>
       <p>
-        The chlorophyll and wind versions are due to be retired on 24 November 2026. After that, this step
-        must move to their replacements, and every later step needs re-running and re-checking.
+        In November 2026 Copernicus replaced the chlorophyll archive with a reprocessed version, 202611. Its
+        values are 14–31% higher than those of the version the experiment started on (202411), depending on the
+        season and the year, and its gaps differ slightly. Steps 01 to 10 were therefore re-run on the new version
+        on 27–28 November 2026 and the models retrained; every number on these pages is for the new version. The
+        earlier downloads and models are kept as a backup.
       </p>
       <p>
-        The downloaded files are not stored in the repository. They are about 450 MB in total, and anyone
+        The wind version was retired on the same date. Wind is not an input of the model (step 05), so the copy
+        already downloaded is still used for the steps that look at wind.
+      </p>
+      <p>
+        The downloaded files are not stored in the repository. They are about 430 MB in total, and anyone
         with a free Copernicus Marine account can download them again by running this step’s notebook.
       </p>
     </section>
